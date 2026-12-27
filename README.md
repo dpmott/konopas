@@ -42,14 +42,12 @@ For links to example instances of KonOpas, take a look at the links from our
 As KonOpas is a front end for your event's programme, you'll need to actually
 manage your programme with a different tool. So far we've got built-in
 integration with at least [Conference Planner]/[Grenadine] and [Zambia], with
-more to come. For smaller events, a simple [PHP script] is available for
-fetching data from a publicly readable Google Drive Spreadsheet and converting
-it to the [KonOpas format][KO-fmt].
+more to come. To use Google Sheets, the [Node.js generator](#nodejs-utilities)
+converts spreadsheet data to the [KonOpas format][KO-fmt].
 
 [Conference Planner]: http://sourceforge.net/projects/conferenceplan/
 [Grenadine]: http://events.grenadine.co/
 [Zambia]: http://sourceforge.net/projects/zambia/
-[PHP script]: https://github.com/eemeli/konopas/tree/master/util/gdrive2js
 [KO-fmt]: http://konopas.org/data-fmt
 
 
@@ -59,8 +57,8 @@ if you clone the [repository][KO-repo], you'll have a much easier time of
 making changes to the skin or hacking the Javascript source, but you'll need to
 compile the code yourself---instructions for that are in the following section.
 
-[KO-latest]: https://github.com/eemeli/konopas/releases/latest
-[KO-repo]: https://github.com/eemeli/konopas
+[KO-latest]: https://github.com/dpmott/konopas/releases/latest
+[KO-repo]: https://github.com/dpmott/konopas
 
 In the zip file, you'll find the distribution version of KonOpas in the `dist/`
 folder; this is what you'll need to deploy on your own server.
@@ -79,9 +77,9 @@ and narrow-aspect layouts. Near the bottom of the file you'll find the KonOpas
 instantiation, with optional [customizations][KO-cfg].
 
 For more in-depth changes such as changes to the color scheme or fonts, you'll
-need to edit the `skin/*.less` files and recompile them into CSS. For
-internationalization and other needs, we have a few other [utilities][KO-util]
-available.
+need to edit the `skin/*.less` files and recompile them into CSS. See the
+[translation guide](https://github.com/dpmott/konopas/blob/master/src/i18n/README.md)
+to customize the interface language.
 
 Support for the HTML5 [cache manifest] is deprecated, and use of it has been removed from KonOpas.
 A Javascript interval timer is used to fetch the last-updated attribute of a single file (still
@@ -101,29 +99,29 @@ modified. This should make it easier for you to tune the default skin to match
 your needs. [`skin/main.less`](skin/main.less) is the place where the
 colourscheme is set.
 
-For **internationalization**, we use [messageformat.js], which is based on
-[ICU MessageFormat] syntax. So far [localizations](src/i18n/) include English,
-Finnish, and Swedish.
+For **internationalization**, we use [MessageFormat 2.x][messageformat.js] to
+compile the existing [ICU MessageFormat] translations. Localizations include
+English, Finnish, and Swedish.
 
 [LESS]: http://lesscss.org/
-[messageformat.js]: https://github.com/SlexAxton/messageformat.js
+[messageformat.js]: https://www.npmjs.com/package/messageformat/v/2.3.0
 [ICU MessageFormat]: http://userguide.icu-project.org/formatparse/messages
 
 ### make
 
-To compile KonOpas for yourself, you should clone the git repo and install the
-dependencies using [npm]. The following commands should get you set up:
-```
-git clone https://github.com/eemeli/konopas.git
+To compile KonOpas, use Node.js 18 or newer, [npm], GNU Make, and a POSIX shell
+with standard Unix tools. From that shell:
+
+```sh
+git clone https://github.com/dpmott/konopas.git
 cd konopas
-npm install
+npm ci
 make all
 ```
 
-The `all` and `dev` make targets will build the browser-ready KonOpas in the
-`dist/` subdirectory; `make precache` gzips some of the more compressible output
-files for use on servers that where a config
-[like this](util/apache-enable-gzip.conf) is in use. If you've [Watchman]
+`make all` builds the browser-ready KonOpas in `dist/`. After building, use
+`make precache` to gzip some of the output files if your web server is configured
+to serve precompressed assets. If you've [Watchman]
 installed, `make watch` will start it with triggers for automatically updating
 the JS & CSS files during development.
 
@@ -138,7 +136,9 @@ Once set, the same locale will be used until reset as above or by `make clean`.
 
 ### Node.js utilities
 
-Install dependencies with `npm ci --prefix util2`. For spreadsheet generation, copy `util2/config.example.json` to `util2/config.json`, set the spreadsheet IDs and tab IDs, and create the configured output directories. The output paths in the JSON are relative to the config file.
+Use Node.js 18 or newer and npm 7.0.2 or newer. Install dependencies with `npm ci --prefix util2`. For spreadsheet generation, copy `util2/config.example.json` to `util2/config.json`, set each `key` to the spreadsheet ID and each `gid` to the numeric tab ID, and create the configured output directories. Output paths in the JSON are relative to the config file. The first row of each tab is used as the column headers.
+
+By default, the command-line generator downloads CSV anonymously. The source spreadsheet must allow anonymous downloads; no Google sign-in or OAuth client configuration is needed.
 
 Run these examples from the repository root:
 
@@ -149,21 +149,41 @@ node util2/pocketSchedule.js --program data/program.js --output pocketSchedule.h
 
 `--app-cache` is optional. The pocket schedule also accepts `--locations` to set room order and `--exclude` to omit rooms. Paths passed on the command line are relative to the working directory.
 
-The old `node util2/index.js` entry point still works for existing scripts.
+The legacy `node util2/index.js` entry point accepts the same arguments, including the optional OAuth flag. Without the flag it also downloads CSV anonymously.
+
+To generate locally from a private sheet, opt in with `--google-oauth-client`:
+
+```sh
+node util2/generateData.js --config util2/config.json --google-oauth-client path/to/google-desktop.json
+```
+
+In the Google Cloud project, enable the **Google Sheets API** and **Google Picker API**. Configure branding and audience in **Google Auth Platform**, and add operators as test users if the app is External and in Testing. Under **Clients**, create a **Desktop app** OAuth client and download its JSON. Keep that file outside Git.
+
+On first use, the CLI opens your browser to sign in and select all configured spreadsheets. Your account must already be able to read them. The CLI requests the `drive.file` scope, which limits access to files authorized for the app. If Google returns a refresh token, KonOpas caches it per OAuth client under `%LOCALAPPDATA%\konopas` on Windows, `~/Library/Application Support/konopas` on macOS, or `$XDG_CONFIG_HOME/konopas` (default `~/.config/konopas`) on Linux. Later runs with the flag normally reuse that authorization, but the CLI may prompt again if it expires or no longer grants access to a configured file. It never falls back to CSV in OAuth mode.
+
+Hosted publishers can import `generateData` from `konopas-tools/generateData.js` and await `generateData(config, { source: 'sheets', accessToken })` with a Google user access token authorized for the requested sheets. To use anonymous CSV programmatically, pass `{ source: 'csv' }`. Both modes return an array of `{ name, path, content }` file descriptors without writing them. `name` includes the `.js` extension, and `path` is copied from the config entry. The caller handles authentication, publish authorization, and writing the files.
+
+Run the utility tests from the repository root with `npm test --prefix util2`.
 
 Other projects can install the versioned `konopas-tools` tarball from the matching [GitHub release](https://github.com/dpmott/konopas/releases), pin its exact URL in their npm dependencies, and invoke `konopas-generate-data` and `konopas-pocket-schedule` from npm scripts. Event settings stay in the consuming project.
 
 ### Release
 
-Build `dist` with `make all`. From the repository root in PowerShell, create a fresh ZIP and pack the tools for npm consumers:
+Set the release date in the changelog and make sure its version matches `util2/package.json` and `util2/package-lock.json`. Commit the release changes before tagging. Build `dist` with `make all`. From the repository root in PowerShell, create a fresh ZIP and pack the tools for npm consumers:
 
 ```powershell
 $version = node -p "require('./util2/package.json').version"
-& "C:\Program Files\7-Zip\7z.exe" a "konopas-$version.zip" CHANGELOG.md LICENSE README.md "dist\*" "util\*" "util2\*" "-xr!node_modules" "-x!util2\config.json"
+$zip = "konopas-$version.zip"
+if (Test-Path -LiteralPath $zip) { throw "Remove or move $zip before creating a release ZIP." }
+& "C:\Program Files\7-Zip\7z.exe" a $zip CHANGELOG.md LICENSE README.md "dist\*" `
+  "util2\LICENSE" "util2\config.example.json" "util2\generateData.js" "util2\google-desktop.js" `
+  "util2\index.js" "util2\package.json" "util2\package-lock.json" "util2\pocketSchedule.js"
+if ($LASTEXITCODE -ne 0) { throw "Could not create $zip." }
 npm pack .\util2
+if ($LASTEXITCODE -ne 0) { throw "Could not pack konopas-tools." }
 ```
 
-Check the ZIP and npm tarball before publishing. The ZIP includes the standalone tools and example config; it must not include any local `util2/config.json`. To publish a release:
+Check the ZIP and npm tarball before publishing. Neither archive should contain a year-specific config, OAuth client JSON, or cached token. To publish a release:
 
 ```powershell
 git tag -a "v$version" -m "Release $version"

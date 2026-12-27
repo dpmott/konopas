@@ -1,6 +1,6 @@
 {
   "name": "konopas-tools",
-  "version": "0.9.8",
+  "version": "0.9.9",
   "description": "Data and pocket schedule generators for KonOpas",
   "license": "ISC",
   "bin": {
@@ -9,22 +9,25 @@
   },
   "files": [
     "generateData.js",
+    "google-desktop.js",
     "index.js",
     "pocketSchedule.js",
     "config.example.json"
   ],
   "engines": {
     "npm": ">=7.0.2",
-    "node": ">=16.6.0"
+    "node": ">=18"
   },
   "scripts": {
     "start": "node generateData.js --app-cache ../konopas.appcache",
+    "test": "node --test",
     "health-check": "npm outdated & nsp check"
   },
   "dependencies": {
-    "@hapi/wreck": "^17.1.0",
-    "bluebird": "^3.7.2",
-    "csv": "^5.5.0",
+    "@hapi/wreck": "^18.1.4",
+    "csv-parse": "^7.0.3",
+    "google-auth-library": "^10",
+    "open": "^10",
     "yargs": "^17.6.0"
   }
 }

@@ -18,10 +18,13 @@
   "bugs": {
     "url": "https://github.com/eemeli/konopas/issues"
   },
+  "engines": {
+    "node": ">=18"
+  },
   "devDependencies": {
-    "less": "^2.7.2",
-    "less-plugin-clean-css": "^1.5.0",
-    "messageformat": "^0.2.2",
-    "uglify-js": "^2.8.29"
+    "less": "^4.9.1",
+    "less-plugin-clean-css": "^1.6.0",
+    "messageformat": "^2.3.0",
+    "uglify-js": "^3.19.3"
   }
 }

@@ -1,4 +1,13 @@
-# 0.9.8 (unreleased)
+# 0.9.9 (unreleased)
+
+- Keep anonymous CSV downloads as the CLI default. Pass `--google-oauth-client` with a Desktop OAuth client JSON to read selected spreadsheets through the Google Sheets API, including private sheets your account can access.
+- Export `generateData` for hosted publishers that supply their own Google access token. Both input sources share the same conversion and output format.
+- Remove the legacy `util/` directory from the repository and release ZIP. Use the Node.js tools in `util2/` for spreadsheet generation and cache timestamp updates.
+- Require Node.js 18 or newer for both the browser build and the Node.js utilities.
+- Update npm dependencies, including Less, UglifyJS, and MessageFormat. The browser build still uses the existing ICU translations.
+- Preserve the aspect ratio of participant photos and fit the border to the image instead of forcing a square.
+
+# 0.9.8 (2026-12-26)
 
 - Read spreadsheet settings from a JSON file instead of embedding event data in the generator.
 - Rename the spreadsheet generator to `generateData.js`, while preserving the `index.js` entry point for existing scripts.

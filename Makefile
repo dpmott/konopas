@@ -1,5 +1,3 @@
-BIN = ./node_modules/.bin
-
 DIST = dist/index.html dist/konopas.appcache dist/konopas.min.js dist/skin/konopas.css
 SKIN = $(addprefix dist/, $(wildcard skin/*.png skin/*.svg skin/*.ttf))
 STATIC = $(SKIN) dist/favicon.ico
@@ -23,9 +21,8 @@ LC: | tmp/LC
 	$(eval LC ?= $(LCprev))
 	@if [ "$(LC)" != "$(LCprev)" ]; then rm -f tmp/i18n.js; echo "$(LC)" > tmp/LC; fi
 
-tmp/i18n.js: src/i18n/*.json | tmp node_modules
-	$(eval LCglob := @($(shell echo $(LC) | tr ',' '|')).json)
-	sh $(BIN)/messageformat --locale $(LC) --include '$(LCglob)' src/i18n/ $@
+tmp/i18n.js: src/i18n/compile.js src/i18n/*.json | tmp node_modules
+	node src/i18n/compile.js "$(LC)" $@
 
 tmp/preface.js: LICENSE | tmp
 	echo '/**' > $@
@@ -38,8 +35,8 @@ dist/konopas.js: tmp/preface.js tmp/i18n.js src/*.js | dist
 	cat $^ > $@
 
 dist/konopas.min.js: dist/konopas.js | node_modules
-	sh $(BIN)/uglifyjs $< --comments --compress --mangle --output $@ \
-		--source-map $@.map --source-map-include-sources --source-map-url $(notdir $@.map)
+	node node_modules/uglify-js/bin/uglifyjs $< --comments --compress --mangle --ie --no-module --output $@ \
+		--source-map "includeSources=true,url='$(notdir $@.map)'"
 
 dist/dev.html: index.html | dist
 	cp $< $@
@@ -54,7 +51,7 @@ dist/favicon.ico: skin/favicon.ico | dist
 	cp $< $@
 
 dist/skin/konopas.css: skin/*.less | dist/skin node_modules
-	sh $(BIN)/lessc skin/main.less --clean-css="--s0 --advanced --compatibility=ie8" $@
+	node node_modules/less/bin/lessc skin/main.less --clean-css="--s0 --advanced --compatibility=ie8" $@
 
 dist/skin/%: skin/% | dist/skin
 	cp $< $@

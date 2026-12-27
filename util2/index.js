@@ -1,1 +1,1 @@
-require('./generateData');
+require('./generateData').runCli();
