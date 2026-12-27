@@ -136,19 +136,41 @@ Once set, the same locale will be used until reset as above or by `make clean`.
 [npm]: https://www.npmjs.com/
 [Watchman]: https://github.com/facebook/watchman
 
-### release
+### Node.js utilities
 
-To make a release zip file on Windows:
-```
-"c:\Program Files\7-Zip\7z.exe" a konopas-0.9.6.zip CHANGELOG.md LICENSE README.md dist\* util\* util2\* -x!*\node_modules
+Install dependencies with `npm ci --prefix util2`. For spreadsheet generation, copy `util2/config.example.json` to `util2/config.json`, set the spreadsheet IDs and tab IDs, and create the configured output directories. The output paths in the JSON are relative to the config file.
+
+Run these examples from the repository root:
+
+```sh
+node util2/generateData.js --config util2/config.json --app-cache konopas.appcache
+node util2/pocketSchedule.js --program data/program.js --output pocketSchedule.html
 ```
 
-To publish a release:
+`--app-cache` is optional. The pocket schedule also accepts `--locations` to set room order and `--exclude` to omit rooms. Paths passed on the command line are relative to the working directory.
+
+The old `node util2/index.js` entry point still works for existing scripts.
+
+Other projects can install the versioned `konopas-tools` tarball from the matching [GitHub release](https://github.com/dpmott/konopas/releases), pin its exact URL in their npm dependencies, and invoke `konopas-generate-data` and `konopas-pocket-schedule` from npm scripts. Event settings stay in the consuming project.
+
+### Release
+
+Build `dist` with `make all`. From the repository root in PowerShell, create a fresh ZIP and pack the tools for npm consumers:
+
+```powershell
+$version = node -p "require('./util2/package.json').version"
+& "C:\Program Files\7-Zip\7z.exe" a "konopas-$version.zip" CHANGELOG.md LICENSE README.md "dist\*" "util\*" "util2\*" "-xr!node_modules" "-x!util2\config.json"
+npm pack .\util2
 ```
-git tag -a v0.9.6 -m 'Release 0.9.6'
-git push origin v0.9.6
+
+Check the ZIP and npm tarball before publishing. The ZIP includes the standalone tools and example config; it must not include any local `util2/config.json`. To publish a release:
+
+```powershell
+git tag -a "v$version" -m "Release $version"
+git push origin "v$version"
 ```
-Navigate to https://github.com/dpmott/konopas/releases and create a new release named and formatted like the ones before it, and upload the zip file as a binary.
+
+Create the [GitHub release](https://github.com/dpmott/konopas/releases) for that tag and attach both `konopas-<version>.zip` and `konopas-tools-<version>.tgz`.
 
 
 ## Discussion

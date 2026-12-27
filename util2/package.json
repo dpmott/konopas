@@ -1,13 +1,24 @@
 {
-  "name": "csv-parsing",
-  "version": "0.1.0",
-  "description": "CSV parsing POC",
+  "name": "konopas-tools",
+  "version": "0.9.8",
+  "description": "Data and pocket schedule generators for KonOpas",
+  "license": "ISC",
+  "bin": {
+    "konopas-generate-data": "generateData.js",
+    "konopas-pocket-schedule": "pocketSchedule.js"
+  },
+  "files": [
+    "generateData.js",
+    "index.js",
+    "pocketSchedule.js",
+    "config.example.json"
+  ],
   "engines": {
     "npm": ">=7.0.2",
-    "node": ">=15.0.0"
+    "node": ">=16.6.0"
   },
   "scripts": {
-    "start": "node index.js",
+    "start": "node generateData.js --app-cache ../konopas.appcache",
     "health-check": "npm outdated & nsp check"
   },
   "dependencies": {

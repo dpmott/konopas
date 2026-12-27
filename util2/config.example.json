@@ -1,0 +1,14 @@
+[
+  {
+    "key": "REPLACE_WITH_SPREADSHEET_ID",
+    "gid": 0,
+    "path": "../data",
+    "name": "program"
+  },
+  {
+    "key": "REPLACE_WITH_SPREADSHEET_ID",
+    "gid": 1,
+    "path": "../data",
+    "name": "people"
+  }
+]

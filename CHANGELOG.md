@@ -1,3 +1,10 @@
+# 0.9.8 (unreleased)
+
+- Read spreadsheet settings from a JSON file instead of embedding event data in the generator.
+- Rename the spreadsheet generator to `generateData.js`, while preserving the `index.js` entry point for existing scripts.
+- Update pocket-schedule rendering and overlap reporting, and allow an explicit output path.
+- Package the Node.js utilities as `konopas-tools` for downstream projects.
+
 # 0.9.7 (2022-10-01)
   * Interface
     - Adding support for HTML markup in titles

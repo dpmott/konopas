@@ -4,3 +4,4 @@ node_modules/
 tmp/
 data/
 *.zip
+/util2/config.json
