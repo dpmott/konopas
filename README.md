@@ -169,7 +169,19 @@ Other projects can install the versioned `konopas-tools` tarball from the matchi
 
 ### Release
 
-Set the release date in the changelog and make sure its version matches `util2/package.json` and `util2/package-lock.json`. Commit the release changes before tagging. Build `dist` with `make all`. From the repository root in PowerShell, create a fresh ZIP and pack the tools for npm consumers:
+Set the release date in the changelog and make sure its version matches `util2/package.json` and `util2/package-lock.json`. Commit all release changes on `master` and start with a clean working tree. From the repository root in PowerShell, create a new annotated tag at the release commit and push `master` and the tag together:
+
+```powershell
+$version = node -p "require('./util2/package.json').version"
+if ($LASTEXITCODE -ne 0) { throw "Could not read the release version." }
+$tag = "v$version"
+git --no-pager tag -a $tag -m "Release $version" refs/heads/master
+if ($LASTEXITCODE -ne 0) { throw "Could not create release tag $tag." }
+git --no-pager push --atomic origin refs/heads/master:refs/heads/master "refs/tags/${tag}:refs/tags/${tag}"
+if ($LASTEXITCODE -ne 0) { throw "Atomic push failed. Do not build or package the release." }
+```
+
+The atomic push publishes both refs or neither. If it fails, resolve the issue and retry the atomic push; do not push the branch and tag separately or move an existing release tag. Only after the push succeeds, build `dist` with `make all` from a clean checkout of the published tag. Then, from that checkout's root in PowerShell, create a fresh ZIP and pack the tools for npm consumers:
 
 ```powershell
 $version = node -p "require('./util2/package.json').version"
@@ -183,14 +195,7 @@ npm pack .\util2
 if ($LASTEXITCODE -ne 0) { throw "Could not pack konopas-tools." }
 ```
 
-Check the ZIP and npm tarball before publishing. Neither archive should contain a year-specific config, OAuth client JSON, or cached token. To publish a release:
-
-```powershell
-git tag -a "v$version" -m "Release $version"
-git push origin "v$version"
-```
-
-Create the [GitHub release](https://github.com/dpmott/konopas/releases) for that tag and attach both `konopas-<version>.zip` and `konopas-tools-<version>.tgz`.
+Check the ZIP and npm tarball before publishing. Neither archive should contain a year-specific config, OAuth client JSON, or cached token. Create the [GitHub release](https://github.com/dpmott/konopas/releases) for the published tag and attach both `konopas-<version>.zip` and `konopas-tools-<version>.tgz`.
 
 
 ## Discussion
