@@ -1,4 +1,4 @@
-# 0.9.9 (unreleased)
+# 0.9.9 (2026-12-27)
 
 - Keep anonymous CSV downloads as the CLI default. Pass `--google-oauth-client` with a Desktop OAuth client JSON to read selected spreadsheets through the Google Sheets API, including private sheets your account can access.
 - Export `generateData` for hosted publishers that supply their own Google access token. Both input sources share the same conversion and output format.
