@@ -1,4 +1,4 @@
-# 0.9.11 (unreleased)
+# 0.9.11 (2026-12-28)
 
 - Add `konopas-create-sheet` to create a workbook from Google Sheets JSON with Desktop OAuth, or use the bundled program-guide template and write its KonOpas config. Hosted tools can create a workbook with their own user access token.
 - Desktop OAuth sign-in now asks which Google account to use.
