@@ -1,17 +1,20 @@
 {
   "name": "konopas-tools",
-  "version": "0.9.10",
-  "description": "Data and pocket schedule generators for KonOpas",
+  "version": "0.9.11",
+  "description": "Spreadsheet, data, and pocket schedule tools for KonOpas",
   "license": "ISC",
   "bin": {
+    "konopas-create-sheet": "create-sheet.js",
     "konopas-generate-data": "generateData.js",
     "konopas-pocket-schedule": "pocketSchedule.js"
   },
   "files": [
+    "create-sheet.js",
     "generateData.js",
     "google-desktop.js",
     "index.js",
     "pocketSchedule.js",
+    "program-guide-sheet.json",
     "scheduleConflicts.js",
     "config.example.json"
   ],

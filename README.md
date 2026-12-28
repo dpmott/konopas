@@ -161,13 +161,47 @@ node util2/generateData.js --config util2/config.json --google-oauth-client path
 
 In the Google Cloud project, enable the **Google Sheets API** and **Google Picker API**. Configure branding and audience in **Google Auth Platform**, and add operators as test users if the app is External and in Testing. Under **Clients**, create a **Desktop app** OAuth client and download its JSON. Keep that file outside Git.
 
-On first use, the CLI opens your browser to sign in and select all configured spreadsheets. Your account must already be able to read them. The CLI requests the `drive.file` scope, which limits access to files authorized for the app. If Google returns a refresh token, KonOpas caches it per OAuth client under `%LOCALAPPDATA%\konopas` on Windows, `~/Library/Application Support/konopas` on macOS, or `$XDG_CONFIG_HOME/konopas` (default `~/.config/konopas`) on Linux. Later runs with the flag normally reuse that authorization, but the CLI may prompt again if it expires or no longer grants access to a configured file. It never falls back to CSV in OAuth mode.
+On first use, the CLI opens your browser to choose a Google account, sign in, and select all configured spreadsheets. Your account must already be able to read them. The CLI requests the `drive.file` scope, which limits access to files authorized for the app. If Google returns a refresh token, KonOpas caches it per OAuth client under `%LOCALAPPDATA%\konopas` on Windows, `~/Library/Application Support/konopas` on macOS, or `$XDG_CONFIG_HOME/konopas` (default `~/.config/konopas`) on Linux. Later runs with the flag normally reuse that authorization, but the CLI may prompt again if it expires or no longer grants access to a configured file. It never falls back to CSV in OAuth mode. To switch accounts, remove the `google-token-*.json` file from that folder and run the command again.
 
 Hosted publishers can import `generateData` from `konopas-tools/generateData.js` and await `generateData(config, { source: 'sheets', accessToken })` with a Google user access token authorized for the requested sheets. To use anonymous CSV programmatically, pass `{ source: 'csv' }`. Both modes return an array of `{ name, path, content }` file descriptors without writing them. `name` includes the `.js` extension, and `path` is copied from the config entry. The caller handles authentication, publish authorization, and writing the files.
 
 Run the utility tests from the repository root with `npm test --prefix util2`.
 
-Other projects can install the versioned `konopas-tools` tarball from the matching [GitHub release](https://github.com/dpmott/konopas/releases), pin its exact URL in their npm dependencies, and invoke `konopas-generate-data` and `konopas-pocket-schedule` from npm scripts. Event settings stay in the consuming project.
+Other projects can install the versioned `konopas-tools` tarball from the matching [GitHub release](https://github.com/dpmott/konopas/releases), pin its exact URL in their npm dependencies, and invoke `konopas-generate-data`, `konopas-pocket-schedule`, and `konopas-create-sheet` from npm scripts. Event settings stay in the consuming project.
+
+### Create a Google Sheets workbook
+
+```sh
+konopas-create-sheet --title "ExampleCon Program Guide" --output util2/config.json --google-oauth-client path/to/google-desktop.json
+```
+
+In a source checkout, use `node util2/create-sheet.js` with the same arguments. The Sheets API must be enabled in the Google Cloud project. The command uses the same Desktop client and token cache as private-sheet generation, but skips Picker because there is no existing workbook to select. It creates a new workbook in the signed-in user's My Drive root without changing sharing.
+
+`--output` selects the [bundled program-guide template](./util2/program-guide-sheet.json) and writes a KonOpas config. The template includes preconfigured rows for 1,000 events and 200 participants, with up to 25 event links per person, dropdowns, duplicate-name highlighting, and protections. It freezes the `id` columns, shades calculated columns, and sets column widths. The output directory must already exist, and the command will not overwrite a config.
+
+For a different workbook, use `--template` instead of `--output`:
+
+```sh
+konopas-create-sheet --title "Volunteer Roster" --template roster.json --google-oauth-client path/to/google-desktop.json
+```
+
+The template file is a small envelope around native Google Sheets API payloads:
+
+```json
+{
+  "version": 1,
+  "spreadsheet": {
+    "sheets": [{ "properties": { "sheetId": 10, "title": "Volunteers" } }]
+  },
+  "requests": []
+}
+```
+
+`spreadsheet` is the [create request body](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/create). Give each tab an explicit, unique numeric `sheetId` so setup requests can reference it. `requests` is the [batchUpdate request array](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets/batchUpdate) for formulas, formatting, protections, and other setup; use `[]` if none is needed. The CLI checks the template structure locally; Google validates the contents of the requests. Only use templates you trust. This mode prints JSON with `url`, `spreadsheetId`, and `tabs` (each with `title` and `sheetId`), and does not write a config.
+
+Both modes require `--title`, which overrides any title in the template. Pass `--time-zone` with an IANA zone to override the template's time zone or Google's default. If creation cannot be confirmed, check My Drive before retrying.
+
+A hosted tool can import `createSheet({ template, title, accessToken, timeZone })` or `createProgramGuideSheet({ title, accessToken, timeZone })` from `konopas-tools/create-sheet.js`. The generic function returns the workbook and tab identifiers described above; the program-guide function returns `{ url, config }`. Neither writes local files, and `timeZone` is optional.
 
 ### Intentional room overlaps
 
@@ -199,8 +233,8 @@ $version = node -p "require('./util2/package.json').version"
 $zip = "konopas-$version.zip"
 if (Test-Path -LiteralPath $zip) { throw "Remove or move $zip before creating a release ZIP." }
 & "C:\Program Files\7-Zip\7z.exe" a $zip CHANGELOG.md LICENSE README.md "dist\*" `
-  "util2\LICENSE" "util2\config.example.json" "util2\generateData.js" "util2\google-desktop.js" `
-  "util2\index.js" "util2\package.json" "util2\package-lock.json" "util2\pocketSchedule.js" "util2\scheduleConflicts.js"
+  "util2\LICENSE" "util2\config.example.json" "util2\create-sheet.js" "util2\generateData.js" "util2\google-desktop.js" `
+  "util2\index.js" "util2\package.json" "util2\package-lock.json" "util2\pocketSchedule.js" "util2\program-guide-sheet.json" "util2\scheduleConflicts.js"
 if ($LASTEXITCODE -ne 0) { throw "Could not create $zip." }
 npm pack .\util2
 if ($LASTEXITCODE -ne 0) { throw "Could not pack konopas-tools." }

@@ -1,3 +1,8 @@
+# 0.9.11 (unreleased)
+
+- Add `konopas-create-sheet` to create a workbook from Google Sheets JSON with Desktop OAuth, or use the bundled program-guide template and write its KonOpas config. Hosted tools can create a workbook with their own user access token.
+- Desktop OAuth sign-in now asks which Google account to use.
+
 # 0.9.10 (2026-12-27)
 
 - Share pocket-schedule conflict reporting with hosted publishers and explain how to lay out intentional concurrent programming when room overlaps are found.

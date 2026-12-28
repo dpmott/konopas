@@ -38,8 +38,11 @@ function consent(client, fileIds) {
       const code = query.get('code');
       const picked = new Set((query.get('picked_file_ids') || '').split(','));
       if (!code || !fileIds.every(id => picked.has(id))) {
-        res.writeHead(400).end('Authorization cancelled or not all configured sheets were selected.');
-        finish(new Error('Google consent requires selecting all configured spreadsheets.'));
+        const message = fileIds.length
+          ? 'Authorization cancelled or not all configured sheets were selected.'
+          : 'Google authorization was cancelled.';
+        res.writeHead(400).end(message);
+        finish(new Error(message));
         return;
       }
       client.getToken({ code, codeVerifier: verifier, redirect_uri: redirectUri })
@@ -63,13 +66,15 @@ function consent(client, fileIds) {
     server.listen(0, '127.0.0.1', () => {
       redirectUri = `http://127.0.0.1:${server.address().port}/oauth2callback`;
       const url = new URL(client.generateAuthUrl({
-        access_type: 'offline', prompt: 'consent', scope, state, redirect_uri: redirectUri,
+        access_type: 'offline', prompt: 'consent select_account', scope, state, redirect_uri: redirectUri,
         code_challenge: createHash('sha256').update(verifier).digest('base64url'),
         code_challenge_method: 'S256'
       }));
-      url.searchParams.set('trigger_onepick', 'true');
-      url.searchParams.set('file_ids', fileIds.join(','));
-      if (fileIds.length > 1) url.searchParams.set('allow_multiple', 'true');
+      if (fileIds.length) {
+        url.searchParams.set('trigger_onepick', 'true');
+        url.searchParams.set('file_ids', fileIds.join(','));
+        if (fileIds.length > 1) url.searchParams.set('allow_multiple', 'true');
+      }
       import('open').then(({ default: open }) => open(url.href)).catch(finish);
     });
   });
