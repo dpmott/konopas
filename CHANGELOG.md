@@ -1,4 +1,4 @@
-# 0.9.10 (unreleased)
+# 0.9.10 (2026-12-27)
 
 - Share pocket-schedule conflict reporting with hosted publishers and explain how to lay out intentional concurrent programming when room overlaps are found.
 - Expose the pocket-schedule HTML renderer to hosted publishers and accept shared JSON room settings in the CLI.
