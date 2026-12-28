@@ -12,7 +12,7 @@
 	padding: 10px;
 	text-align: center;
 	text-decoration: none;
-	.font-heavy;
+	.font-heavy();
 	cursor: pointer;
 	&:before { content: "» "; }
 	&:hover { text-decoration: underline; }
@@ -105,7 +105,7 @@
 
 	.item_star { background: @bg-highlight-more; }
 	.item { padding-bottom: 1em; }
-	.title { .font-heavy; }
+	.title { .font-heavy(); }
 	.loc { color: @fg-light-in-box !important; }
 	.item > .item-people { display: none; }
 	.extra { display: block; }

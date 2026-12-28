@@ -41,11 +41,11 @@
 @import "fonts.less";
 
 
-html { .font-normal; color: @fg-plain; background: @bg-plain; width: 100%; overflow-y: scroll; }
+html { .font-normal(); color: @fg-plain; background: @bg-plain; width: 100%; overflow-y: scroll; }
 body { margin: @page-margin; }
 
-strong, b { .font-heavy; }
-h1, h2, h3, h4, h5, .new_day { .font-title; }
+strong, b { .font-heavy(); }
+h1, h2, h3, h4, h5, .new_day { .font-title(); }
 
 h1 {
 	font-size: 25px; margin: 0 0 8px 0; padding: 0;
@@ -70,7 +70,7 @@ input[type="text"] { box-shadow: none !important; }
 
 .discreet { .font-small(); color: @fg-light-in-box; }
 .disabled { color: @fg-lighter !important; cursor: auto !important; }
-.selected { .font-heavy; border-color: @fg-highlight !important; }
+.selected { .font-heavy(); border-color: @fg-highlight !important; }
 .hint {
 	position: relative;
 	z-index: 3;
@@ -95,7 +95,7 @@ input[type="text"] { box-shadow: none !important; }
 	background: rgba(255, 255, 255, 0.85);
 }
 .popup-title {
-	.font-title;
+	.font-title();
 	font-size: 1.5em;
 	margin-top: 20px;
 }
