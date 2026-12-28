@@ -149,6 +149,8 @@ node util2/pocketSchedule.js --program data/program.js --output pocketSchedule.h
 
 `--app-cache` is optional. The pocket schedule also accepts `--locations` to set room order and `--exclude` to omit rooms. Paths passed on the command line are relative to the working directory.
 
+Pass `--settings path/to/pocketSchedule.json` to load those room settings from a JSON object with optional `locations` and `exclude` arrays. Explicit CLI room arguments override the corresponding settings. A hosted publisher can import `parsePocketScheduleSettings` and `renderPocketSchedule` from `konopas-tools/pocketSchedule.js` to render HTML from the same settings and program records without writing a file.
+
 The legacy `node util2/index.js` entry point accepts the same arguments, including the optional OAuth flag. Without the flag it also downloads CSV anonymously.
 
 To generate locally from a private sheet, opt in with `--google-oauth-client`:
@@ -166,6 +168,15 @@ Hosted publishers can import `generateData` from `konopas-tools/generateData.js`
 Run the utility tests from the repository root with `npm test --prefix util2`.
 
 Other projects can install the versioned `konopas-tools` tarball from the matching [GitHub release](https://github.com/dpmott/konopas/releases), pin its exact URL in their npm dependencies, and invoke `konopas-generate-data` and `konopas-pocket-schedule` from npm scripts. Event settings stay in the consuming project.
+
+### Intentional room overlaps
+
+The pocket-schedule CLI prints the following guidance when it detects a room overlap. Hosted publishers can use `getScheduleReport(program)` from `konopas-tools/scheduleConflicts.js` to check for conflicts without writing pocket-schedule HTML. Room exclusions apply only to the pocket-schedule HTML: room overlaps and participant double-bookings are still reported for the full program.
+
+The pocket schedule groups events by their **first location** (the value in the program sheet's `loc.0` column). To show activities that intentionally run at the same time in one physical room, choose the layout that best describes the space:
+
+- **Separate areas:** Use distinct location values such as `Room.a` and `Room.b` in `loc.0`. They appear in separate pocket-schedule columns, so the CLI does not report a room overlap between them. The dots are just part of the names; the script doesn't treat them as a hierarchy. Participant double-bookings can still be reported across both areas.
+- **One shared program:** Add an umbrella event such as **Open Gaming: Tabletop and Miniatures** with the same first location as the activities. Start it before the first activity and set its duration to cover the last activity's end. The pocket schedule nests the activity titles under the umbrella event, but the CLI still reports the room overlaps. Put the nature of the programming in the umbrella event's description for the online guide, and use a descriptive title for the pocket schedule, which doesn't print event descriptions.
 
 ### Release
 
@@ -189,7 +200,7 @@ $zip = "konopas-$version.zip"
 if (Test-Path -LiteralPath $zip) { throw "Remove or move $zip before creating a release ZIP." }
 & "C:\Program Files\7-Zip\7z.exe" a $zip CHANGELOG.md LICENSE README.md "dist\*" `
   "util2\LICENSE" "util2\config.example.json" "util2\generateData.js" "util2\google-desktop.js" `
-  "util2\index.js" "util2\package.json" "util2\package-lock.json" "util2\pocketSchedule.js"
+  "util2\index.js" "util2\package.json" "util2\package-lock.json" "util2\pocketSchedule.js" "util2\scheduleConflicts.js"
 if ($LASTEXITCODE -ne 0) { throw "Could not create $zip." }
 npm pack .\util2
 if ($LASTEXITCODE -ne 0) { throw "Could not pack konopas-tools." }

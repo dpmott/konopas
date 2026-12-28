@@ -1,3 +1,8 @@
+# 0.9.10 (unreleased)
+
+- Share pocket-schedule conflict reporting with hosted publishers and explain how to lay out intentional concurrent programming when room overlaps are found.
+- Expose the pocket-schedule HTML renderer to hosted publishers and accept shared JSON room settings in the CLI.
+
 # 0.9.9 (2026-12-27)
 
 - Keep anonymous CSV downloads as the CLI default. Pass `--google-oauth-client` with a Desktop OAuth client JSON to read selected spreadsheets through the Google Sheets API, including private sheets your account can access.

@@ -1,6 +1,6 @@
 {
   "name": "konopas-tools",
-  "version": "0.9.9",
+  "version": "0.9.10",
   "description": "Data and pocket schedule generators for KonOpas",
   "license": "ISC",
   "bin": {
@@ -12,6 +12,7 @@
     "google-desktop.js",
     "index.js",
     "pocketSchedule.js",
+    "scheduleConflicts.js",
     "config.example.json"
   ],
   "engines": {
