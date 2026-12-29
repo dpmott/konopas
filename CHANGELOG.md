@@ -1,5 +1,6 @@
-# Unreleased
+# 0.9.12 (2026-12-29)
 
+- Allow guide-relative participant photos in `links.img` and `links.photo`.
 - Bundle linked sample programme and participant data so the guide runs locally without a remote demo.
 - Keep saved selections and view settings separate by guide path when no explicit guide ID is configured.
 - Try session storage for starred events when the browser blocks access to local storage.
