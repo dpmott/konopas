@@ -5,6 +5,7 @@ const Fs = require('fs');
 const path = require('path');
 const Wreck = require('@hapi/wreck');
 const { parse } = require('csv-parse/sync');
+const { checkData, checkHeaders, printReport, conventionOptions } = require('./validateGuideData');
 
 async function readCsv({ key, gid }) {
   const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(key)}/export?format=csv&gid=${gid}`;
@@ -45,8 +46,8 @@ async function readSheet({ key, gid }, accessToken, spreadsheets) {
   return values;
 }
 
-function processRows([headers = [], ...rows]) {
-  return rows.map(cells => {
+function processRows([headers = [], ...rows], onRow) {
+  return rows.map((cells, index) => {
     const row = Object.create(null);
     headers.forEach((header, index) => {
       if (header != null && !/^\d+$/.test(header)) {
@@ -79,11 +80,12 @@ function processRows([headers = [], ...rows]) {
         item[slot] = value;
       }
     });
+    if (onRow) onRow(row, index + 2);
     return row;
   }).filter(row => Object.hasOwn(row, 'id'));
 }
 
-async function generateData(config, { source, accessToken }) {
+async function generateData(config, { source, accessToken, onCheck, conventionStart, conventionEnd }) {
   let read;
   if (source === 'csv') {
     read = readCsv;
@@ -96,14 +98,36 @@ async function generateData(config, { source, accessToken }) {
   } else {
     throw new Error('Expected a spreadsheet source of csv or sheets.');
   }
-  return Promise.all(config.map(async item => {
-    const data = processRows(await read(item));
+  const sources = new Map();
+  const batches = await Promise.all(config.map(async item => {
+    const rows = await read(item);
+    const tab = { dataset: item.name, gid: item.gid };
+    const diagnostics = onCheck ? checkHeaders(rows, tab) : [];
+    const data = processRows(rows, onCheck ? (row, number) => {
+      if (Object.hasOwn(row, 'id')) sources.set(row, { ...tab, row: number });
+    } : undefined);
     return {
-      name: `${item.name}.js`,
-      path: item.path,
-      content: `var ${item.name} = ${JSON.stringify(data, (_key, value) => value == null ? '' : value)};`
+      tab, data, diagnostics,
+      file: {
+        name: `${item.name}.js`,
+        path: item.path,
+        content: `var ${item.name} = ${JSON.stringify(data, (_key, value) => value == null ? '' : value)};`
+      }
     };
   }));
+  if (onCheck) {
+    const input = { sources, diagnostics: batches.flatMap(batch => batch.diagnostics) };
+    for (const dataset of ['program', 'people']) {
+      const matches = batches.filter(batch => batch.tab.dataset === dataset);
+      if (matches.length === 1) input[dataset] = matches[0].data;
+      else if (matches.length > 1) input.diagnostics.push({
+        severity: 'error', code: 'ambiguous-dataset', source: { dataset },
+        message: 'Supply only one tab of this kind per check; multiple outputs were still generated.'
+      });
+    }
+    onCheck(checkData(input, { conventionStart, conventionEnd }));
+  }
+  return batches.map(batch => batch.file);
 }
 
 async function main() {
@@ -122,6 +146,8 @@ async function main() {
       type: 'string',
       requiresArg: true
     })
+    .option('check', { type: 'boolean', describe: 'Report data and schedule findings without blocking generation' })
+    .options(conventionOptions)
     .strict()
     .help()
     .argv;
@@ -134,16 +160,19 @@ async function main() {
     !['program', 'people'].includes(item.name))) {
     throw new Error(`Invalid spreadsheet settings: ${configFile}. See config.example.json.`);
   }
-  let files;
+  let files, report;
+  const { conventionStart, conventionEnd } = argv;
+  const options = { conventionStart, conventionEnd };
+  if (argv.check || conventionStart !== undefined || conventionEnd !== undefined) options.onCheck = result => { report = result; };
   if (argv.googleOauthClient === undefined) {
-    files = await generateData(config, { source: 'csv' });
+    files = await generateData(config, { ...options, source: 'csv' });
   } else {
     if (typeof argv.googleOauthClient !== 'string' || !argv.googleOauthClient.trim()) {
       throw new Error('--google-oauth-client requires one JSON file path.');
     }
     const { withGoogleAccess } = require('./google-desktop');
     files = await withGoogleAccess(path.resolve(argv.googleOauthClient), config.map(item => item.key),
-      accessToken => generateData(config, { source: 'sheets', accessToken }));
+      accessToken => generateData(config, { ...options, source: 'sheets', accessToken }));
   }
   await Promise.all(files.map(file => Fs.promises.writeFile(
     path.resolve(path.dirname(configFile), file.path, file.name), file.content)));
@@ -153,6 +182,7 @@ async function main() {
     const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
     Fs.writeFileSync(filename, content.replace(/[\n\r]+#.*/, `\n# ${now}`));
   }
+  if (report) printReport(report);
   console.log('Done!');
 }
 

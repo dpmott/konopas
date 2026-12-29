@@ -198,7 +198,52 @@ Hosted publishers can import `generateData` from `konopas-tools/generateData.js`
 
 Run the utility tests from the repository root with `npm test --prefix util2`.
 
-Other projects can install the versioned `konopas-tools` tarball from the matching [GitHub release](https://github.com/dpmott/konopas/releases), pin its exact URL in their npm dependencies, and invoke `konopas-generate-data`, `konopas-pocket-schedule`, and `konopas-create-sheet` from npm scripts. Event settings stay in the consuming project.
+Other projects can install the versioned `konopas-tools` tarball from the matching [GitHub release](https://github.com/dpmott/konopas/releases), pin its exact URL in their npm dependencies, and invoke `konopas-generate-data`, `konopas-pocket-schedule`, `konopas-check-data`, and `konopas-create-sheet` from npm scripts. Event settings stay in the consuming project.
+
+### Data integrity checks
+
+Check existing guide files without generating anything:
+
+```sh
+node util2/validateGuideData.js --program data/program.js --people data/people.js
+```
+
+In an installed tools package, use `konopas-check-data`. It accepts a JSON array
+or the JSON-backed assignment written by the generator; it does not execute
+JavaScript from these files. `--people` is optional, but both datasets are
+needed to check links between events and participants. Data errors make the
+standalone command exit nonzero; warnings and schedule conflicts do not.
+
+To check during generation, add `--check` to `konopas-generate-data` or
+`konopas-pocket-schedule`. The former also checks spreadsheet headers and can
+identify the tab and row for a finding. The pocket schedule can optionally
+take `--people path/to/people.js`. Both commands still generate their normal
+outputs when validation reports errors. Blank IDs deliberately exclude rows;
+the checker does not treat them as missing data. Normal generator errors such
+as an unreadable input or unwritable output still apply. Collision checking
+covers the full timed programme, regardless of pocket schedule room exclusions.
+
+Without explicit bounds, checks report the raw timed span and a conservative
+estimate of the convention window. Isolated dates and unusually large gaps
+at the edges can exclude individual events from the estimate, not from either
+output. When the evidence is sparse or ambiguous, the checker does not trim
+the span. To use a known window instead, pass both
+`--convention-start 2027-11-19T09:00` and `--convention-end 2027-11-21T18:00`.
+Bounds use convention-local time and imply checks on the generators. Events
+that start at or after closing time, finish after it, or start before opening
+are flagged, not removed.
+
+Hosted tools can call `checkData({ program, people }, { conventionStart,
+conventionEnd })` from `konopas-tools/validateGuideData.js` for structured findings.
+To check spreadsheet data without fetching it twice, pass an `onCheck(report)`
+callback and optional `conventionStart` and `conventionEnd` to `generateData`.
+Its file descriptors are unchanged.
+
+The [StarbaseIndy CloudFormation publisher](https://github.com/StarbaseIndy/StarbaseIndy/tree/master/CloudFormation)
+currently runs `getScheduleReport(program)` after generation. When it upgrades
+to a release with data checks, use `onCheck` in the same Sheets call and
+display that report in place of the old one. Keep findings advisory and show
+them even when no publication commit is needed.
 
 ### Create a Google Sheets workbook
 
@@ -264,8 +309,10 @@ $version = node -p "require('./util2/package.json').version"
 $zip = "konopas-$version.zip"
 if (Test-Path -LiteralPath $zip) { throw "Remove or move $zip before creating a release ZIP." }
 & "C:\Program Files\7-Zip\7z.exe" a $zip CHANGELOG.md LICENSE README.md "dist\*" `
-  "util2\LICENSE" "util2\config.example.json" "util2\create-sheet.js" "util2\generateData.js" "util2\google-desktop.js" `
-  "util2\index.js" "util2\package.json" "util2\package-lock.json" "util2\pocketSchedule.js" "util2\program-guide-sheet.json" "util2\scheduleConflicts.js"
+  "util2\LICENSE" "util2\config.example.json" "util2\create-sheet.js" `
+  "util2\generateData.js" "util2\google-desktop.js" "util2\index.js" "util2\package.json" "util2\package-lock.json" `
+  "util2\pocketSchedule.js" "util2\program-guide-sheet.json" "util2\scheduleConflicts.js" "util2\scheduleWindow.js" `
+  "util2\validateGuideData.js"
 if ($LASTEXITCODE -ne 0) { throw "Could not create $zip." }
 npm pack .\util2
 if ($LASTEXITCODE -ne 0) { throw "Could not pack konopas-tools." }

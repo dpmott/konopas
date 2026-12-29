@@ -47,8 +47,9 @@ test('CSV and Sheets produce identical files from the same rows', async t => {
     return { payload: { values: title === "'Program'" ? program : people } };
   });
 
-  const csvFiles = await generateData(config, { source: 'csv' });
-  const apiFiles = await generateData(config, { source: 'sheets', accessToken: 'test-token' });
+  let csvReport, apiReport;
+  const csvFiles = await generateData(config, { source: 'csv', onCheck: report => { csvReport = report; } });
+  const apiFiles = await generateData(config, { source: 'sheets', accessToken: 'test-token', onCheck: report => { apiReport = report; } });
   assert.deepEqual(apiFiles, csvFiles);
   assert.deepEqual(csvFiles, [
     { name: 'people.js', path: '../data', content: 'var people = [{"id":"01","bio":"Hello,\\nworld","name":["Alex","Smith"],"role":[{"title":"Lead"}]}];' },
@@ -56,6 +57,9 @@ test('CSV and Sheets produce identical files from the same rows', async t => {
   ]);
   assert.equal(metadataRequests, 1);
   assert.equal(get.mock.callCount(), 5);
+  assert.deepEqual(apiReport, csvReport);
+  assert.deepEqual(csvReport.issues.map(({ code, source }) => [code, source.dataset, source.gid, source.row]),
+    [['invalid-program-links', 'people', 0, 2]]);
 });
 
 test('anonymous CSV reports an inaccessible sheet instead of parsing a login page', async t => {
@@ -96,8 +100,10 @@ test('CLI opts into Sheets with a Desktop JSON and reuses the cached authorizati
   fs.writeFileSync(path.join(configDir, `google-token-${suffix}.json`), JSON.stringify({ refresh_token: 'fixture-refresh' }));
   const clientFile = path.join(root, 'desktop client.json');
   const configFile = path.join(root, 'config.json');
+  const manifest = path.join(root, 'konopas.appcache');
   fs.writeFileSync(clientFile, JSON.stringify({ installed: { client_id: id, client_secret: 'fixture-secret' } }));
   fs.writeFileSync(configFile, JSON.stringify([{ ...config[0], path: '.' }]));
+  fs.writeFileSync(manifest, 'CACHE MANIFEST\n# old\n');
   const { OAuth2Client } = require('google-auth-library');
   const refresh = t.mock.method(OAuth2Client.prototype, 'getAccessToken', async function () {
     assert.equal(this.credentials.refresh_token, 'fixture-refresh');
@@ -112,12 +118,16 @@ test('CLI opts into Sheets with a Desktop JSON and reuses the cached authorizati
       : { payload: { values: [['id'], ['01']] } };
   });
   const argv = process.argv;
-  process.argv = [argv[0], require.resolve('../generateData'), '--config', configFile, '--google-oauth-client', clientFile];
+  process.argv = [argv[0], require.resolve('../generateData'), '--config', configFile, '--google-oauth-client', clientFile,
+    '--check', '--app-cache', manifest];
   t.after(() => { process.argv = argv; });
+  const warning = t.mock.method(console, 'warn', () => {});
   await runCli();
   assert.equal(refresh.mock.callCount(), 1);
   const outputFile = path.join(root, 'people.js');
   assert.equal(fs.readFileSync(outputFile, 'utf8'), 'var people = [{"id":"01"}];');
+  assert.match(fs.readFileSync(manifest, 'utf8'), /# \d{4}-\d{2}-\d{2}/);
+  assert.ok(warning.mock.calls.some(call => call.arguments[0].includes('[missing-name]')));
   fs.unlinkSync(outputFile);
 
   const invalid = spawnSync(argv[0], [require.resolve('../index'), '--config', configFile,

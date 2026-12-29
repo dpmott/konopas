@@ -1,3 +1,7 @@
+# Unreleased
+
+- Add a standalone data checker and advisory checks in both generators, including convention windows, schedule outliers, and participant cross-references.
+
 # 0.9.12 (2026-12-29)
 
 - Allow guide-relative participant photos in `links.img` and `links.photo`.
