@@ -1,6 +1,6 @@
 {
   "name": "konopas-tools",
-  "version": "0.9.12",
+  "version": "0.9.13",
   "description": "Spreadsheet, data, and pocket schedule tools for KonOpas",
   "license": "ISC",
   "bin": {
