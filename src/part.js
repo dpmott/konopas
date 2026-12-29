@@ -91,9 +91,10 @@ KonOpas.Part.prototype.show_one = function(i) {
 	var p = this.list[i],
 	    p_name = KonOpas.clean_name(p, false),
 	    links = '',
-	    img = '',
+			info = _el('part_info'),
 			pronouns = p.pronouns ? ' (' + p.pronouns + ')' : '',
-	    pl = KonOpas.clean_links(p);
+			pl = KonOpas.clean_links(p),
+			img = pl && pl.img && navigator.onLine;
 	if (pl) {
 		links += '<dl class="linklist">';
 		for (var type in pl) if (type != 'img') {
@@ -101,15 +102,21 @@ KonOpas.Part.prototype.show_one = function(i) {
 			links += '<dt>' + type + ':<dd>' + '<a href="' + tgt + '">' + txt + '</a>';
 		}
 		links += '</dl>';
-		if (pl.img && navigator.onLine) {
-			img = '<a class="part_img" href="' + pl.img.tgt + '"><img src="' + pl.img.tgt + '" alt="' + i18n.txt('Photo') + ': ' + p_name + '"></a>';
-		}
 	}
 	_el("part_names").innerHTML = '';
-	_el("part_info").innerHTML =
+	info.innerHTML =
 		  '<h2 id="part_title">' + p_name + pronouns + '</h2>'
-		+ ((p.bio || img) ? ('<p>' + img + p.bio) : '')
+		+ ((p.bio || img) ? ('<p>' + (p.bio || '') + '</p>') : '')
 		+ links;
+	if (img) {
+		var link = _new_elem('a', 'part_img'),
+		    photo = _new_elem('img'),
+		    bio = info.querySelector('p');
+		link.href = photo.src = pl.img.tgt;
+		photo.alt = i18n.txt('Photo') + ': ' + p_name;
+		link.appendChild(photo);
+		bio.insertBefore(link, bio.firstChild);
+	}
 	KonOpas.Item.show_list(konopas.program.list.filter(function(it) { return p.prog.indexOf(it.id) >= 0; }));
 	_el("top").scrollIntoView();
 }

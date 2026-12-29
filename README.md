@@ -69,6 +69,13 @@ data, and open the page in a web browser. If all goes well, you should see your
 programme nearly ready to use! If there are problems, the first place to look
 for more information is your browser's developer console.
 
+For participant photos, use `links.img` (or the legacy `links.photo`) with an
+HTTP(S) URL or a path such as `images/alex.jpg`. Relative paths are based on
+the guide page, not the location of `people.js`. To preview before publishing,
+place the photo in `images/` beside `index.html` and serve the guide directory
+over local HTTP (for example, with `http-server`). Keep that same directory
+layout when publishing; the build and spreadsheet generator don't copy photos.
+
 To start customizing KonOpas for your event, edit the HTML file by replacing
 stand-in phrases like `KonOpas Sample Guide` and `CONVENTION` as appropriate.
 The `title` and `title-small` images are the logo that's displayed at the top of

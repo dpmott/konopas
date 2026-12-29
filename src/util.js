@@ -118,26 +118,32 @@ KonOpas.clean_name = function(p, span_parts) {
 KonOpas.clean_links = function(p) {
 	var ok = false, o = {};
 	if (p && ('links' in p)) {
-		if (p.links.img || p.links.photo) {
-			var img = (p.links.img || p.links.photo).trim();
-			if (/^www/.test(img)) img = 'http://' + img;
-			if (/:\/\//.test(img)) { o['img'] = { 'tgt': img }; ok = true; }
+		var img = (p.links.img || p.links.photo)?.trim();
+		if (img) {
+			if (/^www\.[^/?#]+\./i.test(img)) img = 'http://' + img;
+			var relative = /^(?:\/(?!\/)|[^/:?#]+(?:[/?#]|$))/.test(img);
+			if (!/[\x00-\x1f\x7f\\]/.test(img) && (relative || /^https?:\/\/[^/?#\s]/i.test(img))) {
+				o['img'] = { 'tgt': img };
+				ok = true;
+			} else {
+				_log('Ignoring invalid participant image URL.', 'warn');
+			}
 		}
-		if (p.links.url) {
-			var url = p.links.url.trim();
+		var url = p.links.url?.trim();
+		if (url) {
 			if (!/:\/\//.test(url)) url = 'http://' + url;
 			o['URL'] = { 'tgt': url, 'txt': url.replace(/^https?:\/\//, '') };
 			ok = true;
 		}
-		if (p.links.fb) {
-			var fb = p.links.fb.trim().replace(/^(https?:\/\/)?(www\.)?facebook.com(\/#!)?\//, '');
+		var fb = p.links.fb?.trim().replace(/^(https?:\/\/)?(www\.)?facebook.com(\/#!)?\//, '');
+		if (fb) {
 			o['Facebook'] = { 'txt': fb };
 			if (/[^a-zA-Z0-9.]/.test(fb) && !/^pages\//.test(fb)) fb = 'search.php?q=' + encodeURI(fb).replace(/%20/g, '+');
 			o['Facebook']['tgt'] = 'https://www.facebook.com/' + fb;
 			ok = true;
 		}
-		if (p.links.twitter) {
-			var tw = p.links.twitter.trim().replace(/[@＠﹫]/g, '').replace(/^(https?:\/\/)?(www\.)?twitter.com(\/#!)?\//, '');
+		var tw = p.links.twitter?.trim().replace(/[@＠﹫]/g, '').replace(/^(https?:\/\/)?(www\.)?twitter.com(\/#!)?\//, '');
+		if (tw) {
 			o['Twitter'] = { 'txt': '@' + tw };
 			if (/[^a-zA-Z0-9_]/.test(tw)) tw = 'search/users?q=' + encodeURI(tw).replace(/%20/g, '+');
 			o['Twitter']['tgt'] = 'https://www.twitter.com/' + tw;
