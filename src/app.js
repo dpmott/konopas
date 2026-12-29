@@ -20,13 +20,14 @@ function KonOpas(set) {
 		i18n.txt = function(key, data){ return key in i18n[this.lc] ? i18n[this.lc][key](data) : key; }.bind(this);
 		i18n.translate_html(i18n[this.lc], 'data-txt');
 	} else alert('Locale "' + this.lc + '" not found.');
-	if (!this.id) alert(i18n.txt('no_ko_id'));
+	if (this.use_server && !this.id) alert(i18n.txt('no_ko_id'));
 	if (!Array.prototype.indexOf || !Array.prototype.filter || !Array.prototype.map
 		|| !Date.now || !('localStorage' in window)) alert(i18n.txt('old_browser'));
 
-	this.store = new KonOpas.Store(this.id);
-	this.stars = new KonOpas.Stars(this.id);
-	this.server = this.use_server && KonOpas.Server && new KonOpas.Server(this.id, this.stars);
+	var storage_id = this.id || ('path:' + window.location.pathname.replace(/\/index\.html$/, '/'));
+	this.store = new KonOpas.Store(storage_id);
+	this.stars = new KonOpas.Stars(storage_id);
+	this.server = this.use_server && this.id && KonOpas.Server ? new KonOpas.Server(this.id, this.stars) : false;
 	this.item = new KonOpas.Item();
 	this.info = new KonOpas.Info();
 	this.more = [];

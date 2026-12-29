@@ -1,6 +1,7 @@
 # Unreleased
 
 - Bundle linked sample programme and participant data so the guide runs locally without a remote demo.
+- Keep saved selections and view settings separate by guide path when no explicit guide ID is configured.
 
 # 0.9.11 (2026-12-28)
 

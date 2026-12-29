@@ -76,13 +76,19 @@ bottom of `dist/index.html` to:
 <script src="data/people.js"></script>
 ```
 
-Keep the data scripts before the KonOpas script, and change `konopas-sample`
-to a unique guide `id` so that saved selections are kept separate from other
-events. If you rebuild from source, make these HTML edits in the source
-`index.html` instead. For the spreadsheet generator, either copy its output
+Keep the data scripts before the KonOpas script. If you rebuild from source,
+make these HTML edits in the source `index.html` instead. For the spreadsheet
+generator, either copy its output
 into `dist/data/` or configure its output paths to point there. The paths in
 the HTML are relative to the guide page; the generator's paths are relative to
 its config file.
+
+By default, guides on the same origin keep starred events and view settings
+separate by URL path. For example, `/event-a/` and `/event-b/` are separate
+guides, while `/event-a/` and `/event-a/index.html` share the same data. To
+reuse a path for a different event, or keep selections when moving a guide,
+set a distinct, stable `id` for that event. Existing explicit IDs still use
+their original storage, and server sync requires an explicit `id`.
 
 For participant photos, use `links.img` (or the legacy `links.photo`) with an
 HTTP(S) URL or a path such as `images/alex.jpg`. Relative paths are based on
