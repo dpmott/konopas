@@ -1,6 +1,7 @@
 DIST = dist/index.html dist/konopas.appcache dist/konopas.min.js dist/skin/konopas.css
 SKIN = $(addprefix dist/, $(wildcard skin/*.png skin/*.svg skin/*.ttf))
-STATIC = $(SKIN) dist/favicon.ico
+SAMPLE = dist/sample/program.js dist/sample/people.js
+STATIC = $(SKIN) dist/favicon.ico $(SAMPLE)
 
 MAKEFLAGS += -r
 .SUFFIXES:
@@ -13,7 +14,7 @@ clean: ; rm -rf tmp/ dist/
 
 node_modules: ; npm install && touch $@
 
-tmp dist dist/skin: ; mkdir -p $@
+tmp dist dist/skin dist/sample: ; mkdir -p $@
 
 tmp/LC: | tmp ; echo 'en' > $@
 LC: | tmp/LC
@@ -54,6 +55,9 @@ dist/skin/konopas.css: skin/*.less | dist/skin node_modules
 	node node_modules/less/bin/lessc skin/main.less --clean-css="--s0 --advanced --compatibility=ie8" $@
 
 dist/skin/%: skin/% | dist/skin
+	cp $< $@
+
+dist/sample/%: sample/% | dist/sample
 	cp $< $@
 
 

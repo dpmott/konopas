@@ -3,13 +3,13 @@ KonOpas
 
 A mobile-friendly guide for conventions, with all sorts of spiffy features.
 
-**[KonOpas]** is free, open-source software distributed under the terms of the
+**[KonOpas][KO-repo]** is free, open-source software distributed under the terms of the
 [ISC license](./LICENSE).
 
 
 ## Description
 
-[KonOpas] is a front end for the programme of a convention, conference or any
+[KonOpas][KO-repo] is a front end for the programme of a convention, conference or any
 other single- or multi-track event. It's written in JavaScript, and it works in
 practically all modern browsers, including those on mobile phones. It can use
 HTML5 caching to make itself available even without a live net connection, and
@@ -31,10 +31,7 @@ apps; item-specific voting and commenting; and allows the event organisers to
 track which items were the most popular. To enable server access for your event,
 please get in touch with us at info@konopas.org.
 
-For links to example instances of KonOpas, take a look at the links from our
-[website][KonOpas].
-
-[KonOpas]: http://konopas.org/
+For a working example, try the [bundled sample guide](#try-the-sample-guide).
 
 
 ## Getting Started
@@ -43,12 +40,12 @@ As KonOpas is a front end for your event's programme, you'll need to actually
 manage your programme with a different tool. So far we've got built-in
 integration with at least [Conference Planner]/[Grenadine] and [Zambia], with
 more to come. To use Google Sheets, the [Node.js generator](#nodejs-utilities)
-converts spreadsheet data to the [KonOpas format][KO-fmt].
+converts spreadsheet data to the same format as the bundled
+[sample programme](sample/program.js) and [sample participants](sample/people.js).
 
 [Conference Planner]: http://sourceforge.net/projects/conferenceplan/
 [Grenadine]: http://events.grenadine.co/
 [Zambia]: http://sourceforge.net/projects/zambia/
-[KO-fmt]: http://konopas.org/data-fmt
 
 
 To get started, you should download the [latest release of KonOpas][KO-latest],
@@ -60,14 +57,32 @@ compile the code yourself---instructions for that are in the following section.
 [KO-latest]: https://github.com/dpmott/konopas/releases/latest
 [KO-repo]: https://github.com/dpmott/konopas
 
-In the zip file, you'll find the distribution version of KonOpas in the `dist/`
-folder; this is what you'll need to deploy on your own server.
+### Try the sample guide
 
-Once you've got your programme data in the [proper format][KO-fmt], you should
-just change the `<script>` tags at the bottom of `index.html` to point to your
-data, and open the page in a web browser. If all goes well, you should see your
-programme nearly ready to use! If there are problems, the first place to look
-for more information is your browser's developer console.
+After running `make all` or unpacking a release ZIP that includes the sample
+data, open `dist/index.html` in a browser. The guide loads the bundled
+[sample programme](sample/program.js) and [sample participants](sample/people.js)
+from `dist/sample/`. You can try search, open participant bios, and star events
+without a spreadsheet, sign-in, or external data service.
+
+### Use your own data
+
+Deploy the contents of `dist/` on your web server. Put your own `program.js`
+and `people.js` in `dist/data/`, then change the two data script tags near the
+bottom of `dist/index.html` to:
+
+```html
+<script src="data/program.js"></script>
+<script src="data/people.js"></script>
+```
+
+Keep the data scripts before the KonOpas script, and change `konopas-sample`
+to a unique guide `id` so that saved selections are kept separate from other
+events. If you rebuild from source, make these HTML edits in the source
+`index.html` instead. For the spreadsheet generator, either copy its output
+into `dist/data/` or configure its output paths to point there. The paths in
+the HTML are relative to the guide page; the generator's paths are relative to
+its config file.
 
 For participant photos, use `links.img` (or the legacy `links.photo`) with an
 HTTP(S) URL or a path such as `images/alex.jpg`. Relative paths are based on

@@ -2,8 +2,8 @@ CACHE MANIFEST
 # [insert mod-timestamp here]
 
 CACHE:
-http://konopas.org/demo/data/program.js
-http://konopas.org/demo/data/people.js
+sample/program.js
+sample/people.js
 konopas.min.js
 skin/favicon.196.png
 skin/icons.png
