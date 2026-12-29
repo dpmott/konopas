@@ -89,6 +89,9 @@ guides, while `/event-a/` and `/event-a/index.html` share the same data. To
 reuse a path for a different event, or keep selections when moving a guide,
 set a distinct, stable `id` for that event. Existing explicit IDs still use
 their original storage, and server sync requires an explicit `id`.
+If the browser blocks access to local storage, starred events can still survive
+a reload in the same tab using session storage. If neither is accessible, stars
+last only until the page is reloaded or closed.
 
 For participant photos, use `links.img` (or the legacy `links.photo`) with an
 HTTP(S) URL or a path such as `images/alex.jpg`. Relative paths are based on

@@ -18,12 +18,25 @@ function storage() {
   };
 }
 
-function browser() {
+function browser({ blockLocal = false, blockSession = false } = {}) {
   const localStorage = storage();
   const alerts = [];
   const document = { getElementById: () => null, getElementsByClassName: () => [], querySelectorAll: () => [] };
-  const window = { localStorage };
-  const context = vm.createContext({ window, document, localStorage, sessionStorage: storage(), alert: msg => alerts.push(msg) });
+  const window = {};
+  const context = vm.createContext({ window, document, DOMException, alert: msg => alerts.push(msg) });
+  for (const [name, store, blocked] of [
+    ['localStorage', localStorage, blockLocal],
+    ['sessionStorage', storage(), blockSession]
+  ]) {
+    const descriptor = {
+      get() {
+        if (blocked) throw new DOMException('Storage access denied', 'SecurityError');
+        return store;
+      }
+    };
+    Object.defineProperty(window, name, descriptor);
+    Object.defineProperty(context, name, descriptor);
+  }
   for (const source of sources) vm.runInContext(source, context);
   Object.assign(context.KonOpas, {
     Item: function() {},
@@ -67,4 +80,18 @@ test('explicit IDs retain existing stars and are required for server sync', () =
   const unnamed = open('/new-location/', { use_server: true });
   assert.equal(unnamed.server, false);
   assert.deepEqual(alerts, ['no_ko_id']);
+});
+
+test('stars survive a same-tab reload when localStorage access throws', () => {
+  const { open } = browser({ blockLocal: true });
+  open('/event/').stars.add(['welcome']);
+  assert.equal(open('/event/').stars.list().join(), 'welcome');
+});
+
+test('stars still work in memory when both browser storage getters throw', () => {
+  const { open } = browser({ blockLocal: true, blockSession: true });
+  const guide = open('/event/');
+  guide.stars.add(['welcome']);
+  assert.equal(guide.stars.list().join(), 'welcome');
+  assert.equal(open('/event/').stars.list().length, 0);
 });

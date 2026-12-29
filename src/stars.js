@@ -1,8 +1,16 @@
 KonOpas.Stars = function(id, opt) {
+	function _storage(name) {
+		try {
+			return window[name];
+		} catch (e) {
+			_log('Stars: unable to access ' + name + ': ' + e.message, 'warn');
+			return null;
+		}
+	}
+
 	opt = opt || {};
 	this.name = 'konopas.' + id + '.stars';
-	try { this.store = localStorage || sessionStorage || (new KonOpas.VarStore()); }
-	catch (e) { this.store = new KonOpas.VarStore(); }
+	this.store = _storage('localStorage') || _storage('sessionStorage') || new KonOpas.VarStore();
 	this.tag = opt.tag || 'has_star';
 	this.server = false;
 	this.data = this.read();
