@@ -1,4 +1,4 @@
-# Unreleased
+# 0.9.14 (2026-12-31)
 
 - Report unlinked participant credits, duplicate tags and rooms, and per-event schedule assumptions. Check participant double-bookings independently of room availability, and optionally check local photos and downstream title limits.
 
