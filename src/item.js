@@ -37,7 +37,10 @@ KonOpas.Item.show_extra = function(item, id) {
 		if (!it.people || !it.people.length) return '';
 		var a = it.people.map(!konopas.people || !konopas.people.list.length
 			? function(p) { return p.name; }
-			: function(p) { return "<a href=\"#part/" + KonOpas.hash_encode(p.id) + "\">" + p.name + "</a>"; }
+			: function(p) {
+				if (!p.id || p.id == '#N/A' || !konopas.people.list.some(function(person) { return person.id == p.id; })) return p.name;
+				return "<a href=\"#part/" + KonOpas.hash_encode(p.id) + "\">" + p.name + "</a>";
+			}
 		);
 		return '<div class="item-people">' + a.join(', ') + '</div>\n';
 	}

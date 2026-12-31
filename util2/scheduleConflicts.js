@@ -16,6 +16,7 @@
 // It's okay for items to overlap - this can happen in an activity room where planned and general events take place.
 // - For this reason, a location has two columns, and most entries will colspan=2, except for overlapping events.
 
+const { MINUTE, parseDay, parseTime } = require('./scheduleWindow');
 const roomOverlapGuidance = 'For intentional concurrent programming, use different first locations (loc.0), such as Room.a and Room.b, for separate columns. Or add an umbrella event in the same location that starts before the first activity and covers all of them. Use a descriptive title for the pocket schedule and put more detail in the description for the online guide. Umbrella events still produce overlap warnings.';
 
 const timeDiff = (time1, time2 = time1) => {
@@ -163,22 +164,27 @@ const arrangeSchedule = (program, { locations = [], exclude = [] }, warn, format
   return { dayGrids, overlappedEvents };
 }
 
+const scheduleInterval = item => {
+  const day = parseDay(item.date), time = parseTime(item.time), mins = Number(item.mins);
+  if (day === null || time === null || !Number.isSafeInteger(mins) || mins <= 0) return null;
+  const start = day + time;
+  return { start, end: start + mins * MINUTE };
+};
+
+const eventsOverlap = (a, b) => a.start < b.end && b.start < a.end;
+
 const detectDoubleBookedParticipants = (program, log, warn) => {
-  // Build a map of person -> list of events they're in
-  const personEvents = {};
-
+  const personEvents = new Map();
   program.forEach(item => {
-    if (!item.people || item.people.length === 0) return;
-
+    const interval = scheduleInterval(item);
+    if (!interval || !Array.isArray(item.people)) return;
+    const seen = new Set();
     item.people.forEach(person => {
-      if (!person.name || !person.id) return;
-
-      const personKey = `${person.name} (${person.id})`;
-      if (!personEvents[personKey]) {
-        personEvents[personKey] = [];
-      }
-
-      personEvents[personKey].push({
+      if (!person?.name || !person.id || seen.has(person.id)) return;
+      seen.add(person.id);
+      if (!personEvents.has(person.id)) personEvents.set(person.id, { name: person.name, events: [] });
+      personEvents.get(person.id).events.push({
+        ...interval,
         id: item.id,
         title: item.title,
         date: item.date,
@@ -190,28 +196,9 @@ const detectDoubleBookedParticipants = (program, log, warn) => {
     });
   });
 
-  // Function to check if two events overlap
-  const eventsOverlap = (event1, event2) => {
-    // Must be on the same date
-    if (event1.date !== event2.date) return false;
-
-    // Must both have valid times
-    if (!event1.time || !event2.time) return false;
-
-    const start1 = event1.time;
-    const end1 = event1.endTime;
-    const start2 = event2.time;
-    const end2 = event2.endTime;
-
-    // Check if the time ranges overlap
-    // Event 1 starts before event 2 ends AND event 1 ends after event 2 starts
-    return (start1 < end2 && end1 > start2);
-  };
-
-  // Find overlapping events for each person
   const doubleBookedParticipants = {};
 
-  Object.entries(personEvents).forEach(([personKey, events]) => {
+  personEvents.forEach(({ name, events }, id) => {
     if (events.length < 2) return; // Can't be double-booked with only one event
 
     const overlaps = [];
@@ -226,7 +213,7 @@ const detectDoubleBookedParticipants = (program, log, warn) => {
     }
 
     if (overlaps.length > 0) {
-      doubleBookedParticipants[personKey] = overlaps;
+      doubleBookedParticipants[`${name} (${id})`] = overlaps;
     }
   });
 
@@ -267,10 +254,14 @@ const reportOverlappedEvents = (overlappedEvents, log) => {
   log(`\n⚠ Found ${overlappedEvents.length} overlapped event(s):`);
 
   overlappedEvents.forEach((overlap, idx) => {
+    const first = overlap.existingItem, second = overlap.newItem;
+    const firstId = first.id === undefined ? '' : ` [ID ${first.id}]`;
+    const secondId = second.id === undefined ? '' : ` [ID ${second.id}]`;
+    const secondDate = second.date && second.date !== first.date ? `${second.date} ` : '';
     log(`\nOVERLAP ${idx + 1}:`);
-    log(`  ${overlap.existingItem.date} ${overlap.existingItem.location}: ${overlap.existingItem.title}  ${overlap.existingItem.time}-${overlap.existingItem.endTime} ${overlap.existingItem.status}`);
+    log(`  ${first.date} ${first.location}: ${first.title}  ${first.time}-${first.endTime} ${first.status}${firstId}`);
     log(`  overlaps`);
-    log(`  ${overlap.newItem.title} ${overlap.newItem.time}-${overlap.newItem.endTime} ${overlap.newItem.status}`);
+    log(`  ${secondDate}${second.title} ${second.time}-${second.endTime} ${second.status}${secondId}`);
 
     if (overlap.timeExtension) {
       log(`  WARNING: time extended by ${overlap.timeExtension} minutes; new end time: ${overlap.newItem.endTime}`);
@@ -284,12 +275,32 @@ const selectProgramItems = (data, log) => {
   return data.filter(it => it.id && it.loc?.at(0) && !(it.status || '').match(/Cancelled/i));
 };
 
-function getScheduleReport(data) {
+function exactRoomOverlaps(program, warn) {
+  const overlaps = [], rooms = new Map();
+  for (const item of program) {
+    const interval = scheduleInterval(item);
+    if (!interval) continue;
+    const location = item.loc[0];
+    if (!rooms.has(location)) rooms.set(location, []);
+    const event = { ...interval, location, id: item.id, date: item.date, title: item.title,
+      time: item.time, endTime: getEndTime(item, warn), status: item.status || '' };
+    for (const other of rooms.get(location)) {
+      if (eventsOverlap(event, other)) {
+        const [existingItem, newItem] = event.start < other.start ? [event, other] : [other, event];
+        overlaps.push({ existingItem, newItem });
+      }
+    }
+    rooms.get(location).push(event);
+  }
+  return overlaps;
+}
+
+function getScheduleReport(data, { exactRooms = false } = {}) {
   const messages = [];
   const log = message => messages.push(message);
-  const program = selectProgramItems(data, log);
-  const { overlappedEvents } = arrangeSchedule(program, {}, log);
-  writeScheduleReport(program, overlappedEvents, log, log);
+  const program = selectProgramItems(data, exactRooms ? () => {} : log);
+  const overlappedEvents = exactRooms ? exactRoomOverlaps(program, log) : arrangeSchedule(program, {}, log).overlappedEvents;
+  writeScheduleReport(exactRooms ? data : program, overlappedEvents, log, log);
   return messages.join('\n').trim();
 }
 

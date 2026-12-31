@@ -37,7 +37,7 @@ function KonOpas(set) {
 	if (_el('refresh')) window.addEventListener('load', this.refresh_cache.bind(this), false);
 }
 
-KonOpas.prototype.set_program = function(list, opt) { this.program = new KonOpas.Prog(list, opt); }
+KonOpas.prototype.set_program = function(list, opt) { this.program = new KonOpas.Prog(list, opt, this.default_duration); }
 KonOpas.prototype.set_people = function(list) { this.people = new KonOpas.Part(list, this); }
 
 KonOpas.prototype.set_view = function() {

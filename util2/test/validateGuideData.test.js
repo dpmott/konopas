@@ -41,14 +41,80 @@ test('validates each included dataset and reports broken and one-way links witho
   ];
   const result = checkData({ program, people });
   assert.deepEqual(result.issues.map(({ code, source }) => [code, source.id]), [
-    ['duplicate-id', '7'], ['unknown-participant', '7'], ['invalid-date', '7'], ['invalid-time', '7'],
-    ['invalid-duration', '7'], ['time-without-date', '7'], ['unknown-event', '001'], ['invalid-image-link', '2'],
+    ['duplicate-id', '7'], ['unlinked-credit', '007'], ['unknown-participant', '7'], ['invalid-date', '7'], ['invalid-time', '7'],
+    ['invalid-duration', '7'], ['collision-unchecked', '7'], ['time-without-date', '7'],
+    ['collision-unchecked', '7'], ['unknown-event', '001'], ['invalid-image-link', '2'],
     ['one-way-reference', '001'], ['one-way-reference', '007']
   ]);
   const partial = checkData({ program });
   assert.ok(partial.notes.some(note => note.includes('Skipped cross-dataset reference checks')));
   assert.ok(partial.notes.some(note => note.includes('Skipped collision checking for 2 timed event(s)')));
   assert.ok(!partial.issues.some(issue => issue.code === 'unknown-participant'));
+  assert.ok(!partial.issues.some(issue => issue.code === 'unlinked-credit'));
+});
+
+test('distinguishes unlinked credits from an empty spreadsheet association', () => {
+  const program = [event('1', '2027-11-20', '09:00', { people: [
+    { name: 'Ada', id: '#N/A' }, { name: 'Bert' }, { name: 'Kit', id: 'k' }, { id: 'k' }
+  ] })];
+  const people = [{ id: 'a', name: ['Ada'], prog: ['#N/A'] },
+    { id: 'k', name: ['Kit'], prog: ['1', '#N/A', '#VALUE!'] }];
+  const { issues } = checkData({ program, people });
+  assert.deepEqual(issues.map(issue => [issue.code, issue.source.id]), [
+    ['unlinked-credit', '1'], ['unlinked-credit', '1'], ['duplicate-reference', '1'], ['invalid-credit', '1'],
+    ['unknown-event', 'k'], ['unknown-event', 'k']
+  ]);
+  assert.match(issues[0].message, /Ada/);
+  assert.match(issues[1].message, /Bert/);
+});
+
+test('reports field issues separately while finding exact overlaps with normalized times, defaults, and no room', () => {
+  const day = '2027-11-20';
+  const program = [
+    event('1', day, '13:45', { title: 'Board games workshop', mins: undefined, tags: ['Gaming', 'Gaming'],
+      loc: ['Hall', 'Hall'], people: [{ id: 'p', name: 'Pat' }] }),
+    event('2', day, '14:00:00', { title: 'Demo', people: [{ id: 'p', name: 'P. Guest' }] }),
+    event('3', day, '14:00', { title: 'Concurrent table' }),
+    event('4', day, '14:00', { title: 'Offsite', loc: undefined, people: [{ id: 'p', name: 'Pat' }] }),
+    event('5', day, '14:00:15', { title: 'Unclear' })
+  ];
+  const before = structuredClone(program);
+  const { issues, conflicts } = checkData({ program }, { defaultDuration: 45, titleLimit: 19 });
+  assert.deepEqual(issues.map(({ code, source }) => [code, source.id]), [
+    ['title-length', '1'], ['duplicate-list-entry', '1'], ['duplicate-list-entry', '1'], ['missing-duration', '1'],
+    ['invalid-time', '2'], ['normalized-time', '2'], ['missing-room', '4'], ['invalid-time', '5'], ['collision-unchecked', '5']
+  ]);
+  assert.match(conflicts, /Found 3 overlapped event\(s\)/);
+  assert.match(conflicts, /Board games workshop +13:45-14:30/);
+  assert.match(conflicts, /Pat \(p\), \[1,2\], \[1,4\], \[2,4\]/);
+  assert.doesNotMatch(conflicts, /Unclear/);
+  assert.deepEqual(program, before);
+});
+
+test('checks mapped local photos and distinguishes missing, shared, portable and external links', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'konopas-assets-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  for (const year of ['2025', '2024']) {
+    const dir = path.join(root, year, 'images');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'shared photo.jpg'), 'identical fixture');
+  }
+  const people = [
+    { id: '1', name: ['Missing'], links: { img: 'images/missing.jpg' } },
+    { id: '2', name: ['Cross-year'], links: { photo: 'https://example.test/guides/2024/images/shared%20photo.jpg' } },
+    { id: '3', name: ['Local'], links: { img: './images/shared%20photo.jpg', photo: 'ignored.jpg' } },
+    { id: '4', name: ['Remote'], links: { img: 'https://elsewhere.test/remote.jpg' } },
+    { id: '5', name: ['Bad path'], links: { img: 'images/bad%2Fname.jpg' } }
+  ].map(p => ({ ...p, prog: [] }));
+  const options = { assetRoot: root, assetBaseUrl: 'https://example.test/guides/', guideUrl: 'https://example.test/guides/2025/index.html' };
+  assert.deepEqual(checkData({ people }).issues, []);
+  const { issues } = checkData({ people }, options);
+  assert.deepEqual(issues.map(({ code, source }) => [code, source.id]).sort(), [
+    ['external-guide-photo', '2'], ['invalid-image-link', '5'], ['missing-photo', '1'],
+    ['shared-photo', '2'], ['shared-photo', '3']
+  ]);
+  assert.match(issues[0].message, /Missing: Local photo not found/);
+  assert.equal(checkData({ people }, { assetRoot: path.join(root, 'absent') }).issues[0].code, 'invalid-asset-config');
 });
 
 test('reports the raw span separately from isolated dates and a late Sunday event', () => {
@@ -90,13 +156,13 @@ test('explicit bounds override inference and correctly handle closing time and m
     event('ends-at-close', '2027-11-20', '23:45', { mins: '45' }),
     event('ends-after-close', '2027-11-20', '23:45', { mins: '60', loc: ['Other'] }),
     event('starts-at-close', '2027-11-21', '00:30', { mins: '0' }),
-    event('finishes-unknown', '2027-11-21', '00:15', { mins: undefined })
+    event('uses-default-duration', '2027-11-21', '00:15', { mins: undefined })
   ];
   const result = checkData({ program }, { conventionStart: '2027-11-20T23:00', conventionEnd: '2027-11-21T00:30' });
   assert.equal(result.inferred, null);
-  assert.equal(formatTime(result.raw.end), '2027-11-21T00:45');
+  assert.equal(formatTime(result.raw.end), '2027-11-21T01:15');
   assert.deepEqual(result.issues.filter(issue => issue.code === 'outside-convention-window').map(issue => issue.source.id),
-    ['too-early', 'ends-after-close', 'starts-at-close']);
+    ['too-early', 'ends-after-close', 'starts-at-close', 'uses-default-duration']);
   for (const options of [{ conventionStart: '2027-11-20T23:00' }, {
     conventionStart: '2027-02-29T23:00', conventionEnd: '2027-11-21T00:30'
   }]) {

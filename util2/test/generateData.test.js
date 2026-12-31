@@ -48,8 +48,8 @@ test('CSV and Sheets produce identical files from the same rows', async t => {
   });
 
   let csvReport, apiReport;
-  const csvFiles = await generateData(config, { source: 'csv', onCheck: report => { csvReport = report; } });
-  const apiFiles = await generateData(config, { source: 'sheets', accessToken: 'test-token', onCheck: report => { apiReport = report; } });
+  const csvFiles = await generateData(config, { source: 'csv', titleLimit: 4, onCheck: report => { csvReport = report; } });
+  const apiFiles = await generateData(config, { source: 'sheets', accessToken: 'test-token', titleLimit: 4, onCheck: report => { apiReport = report; } });
   assert.deepEqual(apiFiles, csvFiles);
   assert.deepEqual(csvFiles, [
     { name: 'people.js', path: '../data', content: 'var people = [{"id":"01","bio":"Hello,\\nworld","name":["Alex","Smith"],"role":[{"title":"Lead"}]}];' },
@@ -59,7 +59,7 @@ test('CSV and Sheets produce identical files from the same rows', async t => {
   assert.equal(get.mock.callCount(), 5);
   assert.deepEqual(apiReport, csvReport);
   assert.deepEqual(csvReport.issues.map(({ code, source }) => [code, source.dataset, source.gid, source.row]),
-    [['invalid-program-links', 'people', 0, 2]]);
+    [['title-length', 'program', 1, 2], ['invalid-program-links', 'people', 0, 2]]);
 });
 
 test('anonymous CSV reports an inaccessible sheet instead of parsing a login page', async t => {

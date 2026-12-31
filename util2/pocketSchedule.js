@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const vm = require('vm');
 const { arrangeSchedule, selectProgramItems, writeScheduleReport } = require('./scheduleConflicts');
-const { checkData, printReport, readGuideData, conventionOptions } = require('./validateGuideData');
+const { checkData, printReport, readGuideData, checkOptions, checkRequested } = require('./validateGuideData');
 const parseArgs = () => require('yargs')
   .usage('Usage: $0 [-p path/to/program.js] [-o path/to/pocketSchedule.html] [-l locations]')
   .option('p', {
@@ -35,7 +35,7 @@ const parseArgs = () => require('yargs')
   })
   .option('check', { type: 'boolean', describe: 'Report data and schedule findings without blocking generation' })
   .option('people', { type: 'string', requiresArg: true, describe: 'Optional path to people.js or JSON for data checks' })
-  .options(conventionOptions)
+  .options(checkOptions)
   .argv;
 
 const getItemHeight = item => item.mins / 15 * 20;
@@ -170,7 +170,7 @@ function runPocketSchedule() {
   if (argv.exclude !== undefined) settings.exclude = argv.exclude;
   const code = fs.readFileSync(path.resolve(argv.program), 'utf8');
   const input = vm.runInNewContext(code + '; program');
-  const checking = argv.check || argv.people !== undefined || argv.conventionStart !== undefined || argv.conventionEnd !== undefined;
+  const checking = checkRequested(argv) || argv.people !== undefined;
   const { html, program, overlappedEvents } = renderPocketSchedule(input, settings,
     checking ? undefined : { log: console.log, warn: console.warn });
   fs.writeFileSync(path.resolve(argv.output), html);

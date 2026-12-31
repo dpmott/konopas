@@ -5,7 +5,7 @@ const Fs = require('fs');
 const path = require('path');
 const Wreck = require('@hapi/wreck');
 const { parse } = require('csv-parse/sync');
-const { checkData, checkHeaders, printReport, conventionOptions } = require('./validateGuideData');
+const { checkData, checkHeaders, printReport, checkOptions, checkRequested } = require('./validateGuideData');
 
 async function readCsv({ key, gid }) {
   const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(key)}/export?format=csv&gid=${gid}`;
@@ -85,7 +85,7 @@ function processRows([headers = [], ...rows], onRow) {
   }).filter(row => Object.hasOwn(row, 'id'));
 }
 
-async function generateData(config, { source, accessToken, onCheck, conventionStart, conventionEnd }) {
+async function generateData(config, { source, accessToken, onCheck, ...validationOptions }) {
   let read;
   if (source === 'csv') {
     read = readCsv;
@@ -125,7 +125,7 @@ async function generateData(config, { source, accessToken, onCheck, conventionSt
         message: 'Supply only one tab of this kind per check; multiple outputs were still generated.'
       });
     }
-    onCheck(checkData(input, { conventionStart, conventionEnd }));
+    onCheck(checkData(input, validationOptions));
   }
   return batches.map(batch => batch.file);
 }
@@ -147,7 +147,7 @@ async function main() {
       requiresArg: true
     })
     .option('check', { type: 'boolean', describe: 'Report data and schedule findings without blocking generation' })
-    .options(conventionOptions)
+    .options(checkOptions)
     .strict()
     .help()
     .argv;
@@ -161,9 +161,8 @@ async function main() {
     throw new Error(`Invalid spreadsheet settings: ${configFile}. See config.example.json.`);
   }
   let files, report;
-  const { conventionStart, conventionEnd } = argv;
-  const options = { conventionStart, conventionEnd };
-  if (argv.check || conventionStart !== undefined || conventionEnd !== undefined) options.onCheck = result => { report = result; };
+  const options = { ...argv };
+  if (checkRequested(argv)) options.onCheck = result => { report = result; };
   if (argv.googleOauthClient === undefined) {
     files = await generateData(config, { ...options, source: 'csv' });
   } else {

@@ -1,3 +1,7 @@
+# Unreleased
+
+- Report unlinked participant credits, duplicate tags and rooms, and per-event schedule assumptions. Check participant double-bookings independently of room availability, and optionally check local photos and downstream title limits.
+
 # 0.9.13 (2026-12-29)
 
 - Add a standalone data checker and advisory checks in both generators, including convention windows, schedule outliers, and participant cross-references.

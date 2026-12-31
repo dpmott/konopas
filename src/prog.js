@@ -1,4 +1,4 @@
-KonOpas.Prog = function(list, opt) {
+KonOpas.Prog = function(list, opt, default_duration) {
 	function _sort(a, b) {
 		if (!a.date != !b.date) return a.date ? -1 : 1;
 		if (a.date < b.date) return -1;
@@ -21,7 +21,7 @@ KonOpas.Prog = function(list, opt) {
 		if (p && p.date) {
 			var d = p.date.split(/\D+/),
 			    t = p.time && p.time.split(/\D+/) || [0,0],
-				m = p.time && Number(p.mins || KonOpas.default_duration) || (!p.time && 24*60-1) || 0;
+				m = p.time ? Number(p.mins == null || p.mins === '' ? default_duration : p.mins) || 0 : 24*60-1;
 			p.t0 = new Date(d[0], d[1] - 1, d[2], t[0], t[1]);
 			if (isNaN(p.t0)) delete p.t0;
 			else p.t1 = new Date(p.t0.valueOf() + 60000 * m);
